@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jejak Perjalanan — Dark Cinematic 9:16</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Center 9:16 Stage -->
+    <main class="stage-area">
+      <div class="phone-frame" id="phoneFrame">
+        <div id="map"></div>
+        <canvas class="label-canvas" id="labelCanvas"></canvas>
+
+        <div class="rec-badge" id="recBadge">
+          <span class="rec-dot"></span> REC 9:16
+        </div>
+
+        <div class="hud-overlay" id="hudOverlay">
+          <div class="hud-top">
+            <div class="hud-kicker" id="hudKicker">TIMELINE RECAP</div>
+            <div class="hud-title" id="hudTitle">JEJAK PERJALANAN 2026</div>
+          </div>
+
+          <div class="hud-bottom">
+            <div class="hud-date-row">
+              <div class="hud-date" id="hudDate">—</div>
+              <div class="hud-coords" id="hudCoords">0.000, 0.000</div>
+            </div>
+
+            <div class="hud-stats">
+              <div class="hud-stat-card">
+                <div class="hud-stat-label">Total Jarak</div>
+                <div class="hud-stat-value" id="hudKm">0 KM</div>
+              </div>
+              <div class="hud-stat-card">
+                <div class="hud-stat-label">Hari Aktif</div>
+                <div class="hud-stat-value" id="hudDays">0 HARI</div>
+              </div>
+            </div>
+
+            <div class="hud-progress-track">
+              <div class="hud-progress-fill" id="hudProgress"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-controls">
+        <button class="icon-btn primary" id="btnPlay" title="Play / Pause">▶</button>
+        <button class="icon-btn" id="btnRestart" title="Ulang dari awal">↺</button>
+        <input type="range" class="scrubber" id="scrubber" min="0" max="1000" value="0" />
+        <span class="time-label" id="timeLabel">0%</span>
+      </div>
+    </main>
+
+    <!-- Right Studio Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Jejak Perjalanan</h1>
+        <span>9:16 Reels</span>
+      </div>
+
+      <!-- File Upload -->
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".json" hidden />
+        <div class="dropzone-title">📂 Drop file Linimasa.json di sini</div>
+        <div class="dropzone-sub">atau klik untuk pilih file (100% privat di browser)</div>
+      </div>
+
+      <div class="file-status" id="fileStatus">
+        Memuat data demo Jawa–Bali 2026...
+      </div>
+
+      <!-- Date Range -->
+      <div class="section">
+        <div class="section-title">Rentang Waktu</div>
+        <div class="pill-group" id="datePresets">
+          <button class="pill active" data-range="all">Semua</button>
+          <button class="pill" data-range="1y">1 Tahun</button>
+          <button class="pill" data-range="90d">90 Hari</button>
+          <button class="pill" data-range="30d">30 Hari</button>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="dateFrom">Dari</label>
+            <input type="date" id="dateFrom" />
+          </div>
+          <div class="field">
+            <label for="dateTo">Sampai</label>
+            <input type="date" id="dateTo" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Style -->
+      <div class="section">
+        <div class="section-title">Gaya Visual & Peta</div>
+        <div class="field">
+          <label for="titleInput">Judul Overlay</label>
+          <input type="text" id="titleInput" value="JEJAK PERJALANAN 2026" />
+        </div>
+
+        <div class="field">
+          <label>Warna Jejak Bercahaya</label>
+          <div class="swatches" id="colorSwatches">
+            <button class="swatch active" data-color="#38bdf8" data-glow="#0ea5e9" style="background: linear-gradient(135deg,#00f2fe,#4facfe)" title="Electric Cyan"></button>
+            <button class="swatch" data-color="#fbbf24" data-glow="#f97316" style="background: linear-gradient(135deg,#f6d365,#fda085)" title="Sunset Gold"></button>
+            <button class="swatch" data-color="#f472b6" data-glow="#e11d48" style="background: linear-gradient(135deg,#f093fb,#f5576c)" title="Neon Magenta"></button>
+            <button class="swatch" data-color="#34d399" data-glow="#059669" style="background: linear-gradient(135deg,#43e97b,#38f9d7)" title="Emerald Pulse"></button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="basemapSelect">Peta Dasar</label>
+            <select id="basemapSelect">
+              <option value="satellite" selected>Satelit Gelap + Label Kota</option>
+              <option value="carto-dark">CARTO Dark Matter</option>
+              <option value="carto-dark-nolabels">CARTO Dark (No Label)</option>
+              <option value="carto-light">CARTO Positron (Light)</option>
+              <option value="carto-light-nolabels">CARTO Light (No Label)</option>
+              <option value="carto-voyager">CARTO Voyager (Light Color)</option>
+              <option value="openfreemap-dark">Dark Cinematic (Vector)</option>
+              <option value="openfreemap-fiord">Midnight Blue (Fiord)</option>
+              <option value="esri-dark">Dark Minimal (Esri)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cameraMode">Mode Kamera</label>
+            <select id="cameraMode">
+              <option value="follow" selected>Auto Follow 3D</option>
+              <option value="follow-flat">Auto Follow 2D</option>
+              <option value="overview">Peta Penuh</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="cartoKeyField" style="display: none;">
+          <label for="cartoKeyInput">CARTO API Key <a href="https://carto.com/basemaps/apikey" target="_blank" style="color: var(--accent); text-decoration: none;">(Ambil gratis ↗)</a></label>
+          <input type="text" id="cartoKeyInput" placeholder="Tempel API key CARTO di sini..." />
+        </div>
+
+        <div class="field">
+          <label for="durationSelect">Durasi Animasi</label>
+          <select id="durationSelect">
+            <option value="15">15 detik (Reels Cepat)</option>
+            <option value="25" selected>25 detik (Ideal)</option>
+            <option value="40">40 detik (Santai)</option>
+            <option value="60">60 detik (Detail)</option>
+          </select>
+        </div>
+
+        <label class="toggle-row">
+          <span>Tampilkan Nama Kota Dikunjungi</span>
+          <input type="checkbox" id="toggleVisits" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Peta Bersih (Kota Besar & Jalan, Tanpa Sungai)</span>
+          <input type="checkbox" id="toggleCleanMap" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Tampilkan HUD (Tanggal & KM)</span>
+          <input type="checkbox" id="toggleHud" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Sensor Area Rumah (Privasi ~1.2 km)</span>
+          <input type="checkbox" id="togglePrivacy" />
+        </label>
+      </div>
+
+      <!-- Export -->
+      <div class="section">
+        <div class="section-title">Render & Export MP4 (9:16)</div>
+        <button class="btn btn-record" id="btnRecord">
+          🎬 Render & Download MP4 1080p
+        </button>
+        <div class="file-status" id="renderStatus" style="display: none;"></div>
+        <button class="btn btn-secondary" id="btnDemo">
+          Muat Data Demo Jawa–Bali
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
